@@ -41,14 +41,14 @@ export default function CampaignPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Campaign</h1>
         <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled
-            title="Link publik belum tersedia"
-            className="cursor-not-allowed text-xs font-semibold text-gray-400"
+          <a
+            href="https://ybm-brilian-gis.mnaufalrizqullahabsil.workers.dev/crowdfunding"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-semibold text-[#1E52A8] hover:underline"
           >
-            Lihat halaman publik
-          </button>
+            Lihat halaman publik ↗
+          </a>
           <Link
             href="/admin/campaign/tambah"
             className="w-full sm:w-auto text-center px-4 py-2.5 bg-[#1E52A8] text-white text-xs font-semibold rounded-lg"

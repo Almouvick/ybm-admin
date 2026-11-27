@@ -38,16 +38,6 @@ interface CekHashRow {
   dicek_pada: string;
 }
 
-interface LiveHashCheckResult {
-  valid: boolean;
-  jumlah_dicek: number;
-  mulai_urut: number;
-  akhir_urut: number;
-  hash_ujung: string | null;
-  rusak_di_urut: number | null;
-  alasan: string | null;
-}
-
 function formatWibDateTime(value?: string | null) {
   if (!value) return '-';
   const date = new Date(value);
@@ -133,9 +123,6 @@ export default function LogTransaksiPage() {
   const [filterTipe, setFilterTipe] = useState('Semua');
   const [filterAksi, setFilterAksi] = useState('Semua');
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
-
-  const [isVerifyingChain, setIsVerifyingChain] = useState(false);
-  const [liveCheck, setLiveCheck] = useState<LiveHashCheckResult | null>(null);
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
@@ -234,24 +221,6 @@ export default function LogTransaksiPage() {
     loadData();
   }, [loadData]);
 
-  const handleVerifyChainNow = async () => {
-    const supabase = createClient();
-    setIsVerifyingChain(true);
-    setErrorMsg('');
-    try {
-      const { data, error } = await supabase.rpc('cek_rantai_hash');
-      if (error) throw new Error(error.message);
-      const result = Array.isArray(data) ? data[0] : data;
-      if (result) {
-        setLiveCheck(result as LiveHashCheckResult);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menjalankan verifikasi rantai hash.');
-    } finally {
-      setIsVerifyingChain(false);
-    }
-  };
-
   const handleCopyHash = async (hash: string) => {
     try {
       await navigator.clipboard.writeText(hash);
@@ -300,17 +269,9 @@ export default function LogTransaksiPage() {
             type="button"
             onClick={loadData}
             disabled={isLoading}
-            className="px-3.5 py-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 font-medium rounded-lg text-xs transition-colors disabled:opacity-60"
-          >
-            {isLoading ? 'Memuat...' : 'Muat Ulang'}
-          </button>
-          <button
-            type="button"
-            onClick={handleVerifyChainNow}
-            disabled={isVerifyingChain}
             className="px-4 py-2 bg-[#1E52A8] hover:bg-[#174188] text-white font-semibold rounded-lg text-xs transition-colors disabled:opacity-60"
           >
-            {isVerifyingChain ? 'Memverifikasi...' : 'Verifikasi Rantai Hash'}
+            {isLoading ? 'Memuat...' : 'Muat Ulang'}
           </button>
         </div>
       </div>
@@ -318,33 +279,6 @@ export default function LogTransaksiPage() {
       {errorMsg && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
           {errorMsg}
-        </div>
-      )}
-
-      {liveCheck && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-xs shadow-[0_6px_18px_rgba(0,0,0,0.12)] ${
-            liveCheck.valid
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-red-800'
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold">
-              {liveCheck.valid
-                ? '✓ Verifikasi Live: Rantai Hash AMAN & Valid'
-                : `✕ Verifikasi Live: Terdeteksi Ketidakcocokan di Urut #${liveCheck.rusak_di_urut}`}
-            </span>
-            <span className="font-mono text-[11px]">
-              Dicek: {liveCheck.jumlah_dicek} blok (#{liveCheck.mulai_urut}–#{liveCheck.akhir_urut})
-            </span>
-          </div>
-          {liveCheck.hash_ujung && (
-            <p className="mt-1 font-mono text-[11px] opacity-85">
-              Hash Ujung: {liveCheck.hash_ujung}
-            </p>
-          )}
-          {liveCheck.alasan && <p className="mt-1">{liveCheck.alasan}</p>}
         </div>
       )}
 
