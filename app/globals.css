@@ -97,7 +97,11 @@ html.dark .border-red-200 {
   border-color: rgba(239, 68, 68, 0.35) !important;
 }
 
-html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+html.dark .divide-gray-100 > *,
+html.dark .divide-y > *,
+html.dark table tr,
+html.dark table th,
+html.dark table td {
   border-color: #1e293b !important;
 }
 
