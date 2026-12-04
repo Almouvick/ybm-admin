@@ -123,6 +123,7 @@ export default function LogTransaksiPage() {
   const [filterTipe, setFilterTipe] = useState('Semua');
   const [filterAksi, setFilterAksi] = useState('Semua');
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
+  const [showAllHashChecks, setShowAllHashChecks] = useState(false);
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
@@ -249,6 +250,7 @@ export default function LogTransaksiPage() {
   const totalNominalBerhasil = paidLogs.reduce((sum, item) => sum + item.nominal, 0);
   const latestCheck = hashChecks[0] || null;
   const latestUrut = logs[0]?.no_urut ?? 0;
+  const visibleHashChecks = showAllHashChecks ? hashChecks : hashChecks.slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -349,14 +351,25 @@ export default function LogTransaksiPage() {
       <div className="bg-white rounded-xl border border-gray-200 shadow-[0_10px_26px_rgba(0,0,0,0.22)] overflow-hidden">
         <div className="bg-[#1E52A8] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-white">Hasil Cek Hashing (cek_hash)</h2>
+            <h2 className="text-sm font-bold text-white">Hasil Cek Hashing</h2>
             <p className="text-xs text-blue-100">
               Riwayat pemeriksaan integritas rantai hash transaksi harian & manual
             </p>
           </div>
-          <span className="px-2.5 py-1 bg-white/15 text-white rounded-full text-xs font-medium">
-            {hashChecks.length} Riwayat
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 bg-white/15 text-white rounded-full text-xs font-medium">
+              {hashChecks.length} Riwayat
+            </span>
+            {hashChecks.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllHashChecks((prev) => !prev)}
+                className="text-xs font-semibold text-blue-100 hover:text-white hover:underline transition-colors"
+              >
+                {showAllHashChecks ? 'Lihat Lebih Sedikit' : 'Lihat Semua →'}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -373,7 +386,7 @@ export default function LogTransaksiPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-xs">
-              {hashChecks.map((item, idx) => (
+              {visibleHashChecks.map((item, idx) => (
                 <tr key={item.id} className="hover:bg-gray-50">
                   <td className="py-3 px-4 text-gray-500">{idx + 1}</td>
                   <td className="py-3 px-4 text-gray-700 font-medium">
@@ -420,7 +433,7 @@ export default function LogTransaksiPage() {
       <div className="bg-white rounded-xl border border-gray-200 shadow-[0_10px_26px_rgba(0,0,0,0.22)] overflow-hidden">
         <div className="bg-[#1E52A8] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-white">Daftar Log Transaksi (log_transaksi)</h2>
+            <h2 className="text-sm font-bold text-white">Daftar Log Transaksi</h2>
             <p className="text-xs text-blue-100">
               Jejak audit immutable untuk setiap donasi dan status pembayaran
             </p>

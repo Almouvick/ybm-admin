@@ -34,6 +34,7 @@ export default function Header({ onOpenSidebar }: HeaderProps) {
 
   const getPageTitle = () => {
     if (pathname.includes('/dashboard')) return 'Dashboard';
+    if (pathname.includes('/rekening')) return 'Rekening';
     if (pathname.includes('/program')) return 'Program';
     if (pathname.includes('/campaign')) return 'Campaign';
     if (pathname.includes('/penyaluran')) return 'Penyaluran';

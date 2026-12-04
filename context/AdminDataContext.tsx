@@ -45,6 +45,11 @@ interface AdminDataContextType {
   updateCampaignStatus: (id: string, status: Campaign['status']) => Promise<void>;
   deleteCampaign: (id: string) => Promise<void>;
   addDisbursement: (disbursement: CreateDisbursementInput) => Promise<void>;
+  updateDisbursementReportedAmount: (
+    id: string,
+    reportedAmount: number,
+    options?: { returnRemainder?: boolean; note?: string }
+  ) => Promise<void>;
   deleteDisbursement: (id: string) => Promise<void>;
   addGallery: (gallery: CreateGalleryInput) => Promise<void>;
   deleteGallery: (id: string) => Promise<void>;
@@ -154,7 +159,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         supabase
           .from('penyaluran')
           .select(
-            'id, slug, program_id, kampanye_id, lokasi_id, judul, deskripsi, catatan, no_berita_acara, nominal, jumlah_penerima, satuan_penerima, jenis_bantuan, foto_url, tanggal_salur, status, terbit_pada, program(nama, pilar_id, pilar(nama)), lokasi(provinsi, kota_kabupaten, kecamatan, desa, lat, lng)'
+            'id, slug, program_id, kampanye_id, lokasi_id, judul, deskripsi, catatan, no_berita_acara, nominal, sumber_dompet, dana_dilaporkan, jumlah_penerima, satuan_penerima, jenis_bantuan, foto_url, tanggal_salur, status, terbit_pada, program(nama, pilar_id, pilar(nama)), lokasi(provinsi, kota_kabupaten, kecamatan, desa, lat, lng)'
           )
           .order('tanggal_salur', { ascending: false }),
         supabase
@@ -253,6 +258,8 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
               description: row.deskripsi || undefined,
               notes: row.catatan || undefined,
               amount: Number(row.nominal),
+              reported_amount: Number(row.dana_dilaporkan ?? 0),
+              source_wallet: (row.sumber_dompet === 'crowdfunding' ? 'crowdfunding' : 'reguler'),
               beneficiary_count: Number(row.jumlah_penerima),
               beneficiary_unit: row.satuan_penerima,
               disbursed_at: formatDisplayDate(row.tanggal_salur),
@@ -442,6 +449,8 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       catatan: newDisb.notes || null,
       no_berita_acara: newDisb.no_berita_acara?.trim() || null,
       nominal: newDisb.amount,
+      sumber_dompet: newDisb.source_wallet || 'reguler',
+      dana_dilaporkan: newDisb.reported_amount ?? 0,
       jumlah_penerima: newDisb.beneficiary_count,
       satuan_penerima: newDisb.beneficiary_unit?.trim() || 'Penerima Manfaat',
       jenis_bantuan: [newDisb.assistance_type],
@@ -453,6 +462,33 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       terbit_pada: dbStatus === 'terbit' ? new Date().toISOString() : null,
     });
 
+    if (error) throw new Error(error.message);
+    await refreshData();
+  };
+
+  const updateDisbursementReportedAmount = async (
+    id: string,
+    reportedAmount: number,
+    options?: { returnRemainder?: boolean; note?: string }
+  ) => {
+    const supabase = createClient();
+    const cleanAmount = Math.max(0, Math.round(reportedAmount));
+
+    const payload: Record<string, unknown> = {
+      dana_dilaporkan: cleanAmount,
+    };
+
+    if (options?.returnRemainder) {
+      if (cleanAmount <= 0) {
+        throw new Error('Dana dilaporkan harus lebih dari Rp 0 untuk menyesuaikan saldo dompet.');
+      }
+      payload.nominal = cleanAmount;
+      if (options.note) {
+        payload.catatan = options.note;
+      }
+    }
+
+    const { error } = await supabase.from('penyaluran').update(payload).eq('id', id);
     if (error) throw new Error(error.message);
     await refreshData();
   };
@@ -517,6 +553,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         updateCampaignStatus,
         deleteCampaign,
         addDisbursement,
+        updateDisbursementReportedAmount,
         deleteDisbursement,
         addGallery,
         deleteGallery,

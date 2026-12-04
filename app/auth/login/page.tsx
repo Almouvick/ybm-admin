@@ -57,6 +57,9 @@ export default function LoginPage() {
             <p className="text-xs leading-relaxed text-blue-100 sm:text-sm">
               YBM BRILiaN Regional Office Bandung
             </p>
+            <span className="inline-block rounded-full border border-blue-300/40 bg-white/10 px-3 py-1 text-[11px] font-medium text-blue-100">
+              Khusus Penggunaan Internal Instansi RO Bandung
+            </span>
           </div>
           <div className="mt-auto hidden pt-10 text-xs text-blue-200 lg:block">
             © 2026 YBM BRILiaN Regional Office Bandung

@@ -163,6 +163,7 @@ export default function PenyaluranPage() {
                 <th className="py-3 px-4">Jumlah Penerima</th>
                 <th className="py-3 px-4">Tanggal</th>
                 <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4">LPJ</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
@@ -206,6 +207,30 @@ export default function PenyaluranPage() {
                       {item.status}
                     </span>
                   </td>
+                  <td className="py-3.5 px-4 whitespace-nowrap">
+                    {(() => {
+                      const diff = item.amount - (item.reported_amount ?? 0);
+                      if (diff === 0) {
+                        return (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700">
+                            ● Balance
+                          </span>
+                        );
+                      }
+                      if (diff < 0) {
+                        return (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-red-50 text-red-700">
+                            ● Perlu Reimburse
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700">
+                          ● Belum Balance
+                        </span>
+                      );
+                    })()}
+                  </td>
                   <td className="py-3.5 px-4 text-right">
                     <button
                       type="button"
@@ -219,7 +244,7 @@ export default function PenyaluranPage() {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="py-8 text-center text-gray-400">
+                  <td colSpan={12} className="py-8 text-center text-gray-400">
                     Tidak ada penyaluran yang sesuai filter.
                   </td>
                 </tr>

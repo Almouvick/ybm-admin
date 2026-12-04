@@ -18,6 +18,15 @@ const menuItems = [
     ),
   },
   {
+    name: 'Rekening',
+    href: '/admin/rekening',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+      </svg>
+    ),
+  },
+  {
     name: 'Program',
     href: '/admin/program',
     icon: (
@@ -157,7 +166,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         </nav>
 
         {/* Tombol Keluar (Menuju Halaman Login) */}
-        <div className="p-4 border-t border-blue-800/50">
+        <div className="p-4 border-t border-blue-800/50 space-y-2.5">
           <Link
             href="/auth/login"
             onClick={() => {
@@ -171,6 +180,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             </svg>
             <span>Keluar Akun</span>
           </Link>
+          <p className="px-2 text-[10px] leading-snug text-blue-200/80 text-center">
+            Khusus Internal YBM BRILiaN RO Bandung
+          </p>
         </div>
       </aside>
     </>

@@ -49,6 +49,8 @@ export interface Location {
   precision_level?: 'kabupaten' | 'kecamatan' | 'desa';
 }
 
+export type WalletSource = 'reguler' | 'crowdfunding';
+
 export interface Disbursement {
   disbursement_id: string;
   program_id: string;
@@ -63,6 +65,8 @@ export interface Disbursement {
   description?: string;
   notes?: string;
   amount: number;
+  reported_amount?: number;
+  source_wallet?: WalletSource;
   beneficiary_count: number;
   beneficiary_unit?: string;
   disbursed_at: string;

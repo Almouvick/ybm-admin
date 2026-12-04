@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useAdminData } from '@/context/AdminDataContext';
+import type { WalletSource } from '@/types';
 
 const LocationMapPicker = dynamic(() => import('@/components/location-map-picker'), {
   ssr: false,
@@ -42,6 +43,8 @@ export default function TambahPenyaluranPage() {
 
   const [programId, setProgramId] = useState('');
   const [campaignId, setCampaignId] = useState('');
+  const [sourceWallet, setSourceWallet] = useState<WalletSource>('reguler');
+  const [reportedAmount, setReportedAmount] = useState('');
   const [sameTitleAsProgram, setSameTitleAsProgram] = useState(true);
   const [title, setTitle] = useState('');
   const [noBeritaAcara, setNoBeritaAcara] = useState('');
@@ -67,6 +70,8 @@ export default function TambahPenyaluranPage() {
   const resetForm = () => {
     setProgramId('');
     setCampaignId('');
+    setSourceWallet('reguler');
+    setReportedAmount('');
     setSameTitleAsProgram(true);
     setTitle('');
     setNoBeritaAcara('');
@@ -156,6 +161,8 @@ export default function TambahPenyaluranPage() {
         no_berita_acara: noBeritaAcara || undefined,
         assistance_type: assistanceType,
         amount: parsedAmount,
+        source_wallet: sourceWallet,
+        reported_amount: parseRupiahDigits(reportedAmount),
         beneficiary_count: Number(beneficiaryCount),
         beneficiary_unit: beneficiaryUnit,
         disbursed_at: disbursedAt,
@@ -204,7 +211,11 @@ export default function TambahPenyaluranPage() {
               <label className="block text-xs font-medium text-gray-700 mb-1">Campaign Terkait</label>
               <select
                 value={campaignId}
-                onChange={(event) => setCampaignId(event.target.value)}
+                onChange={(event) => {
+                  const val = event.target.value;
+                  setCampaignId(val);
+                  if (val) setSourceWallet('crowdfunding');
+                }}
                 className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
               >
                 <option value="">Tidak terkait campaign</option>
@@ -215,6 +226,18 @@ export default function TambahPenyaluranPage() {
                 ))}
               </select>
             </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Sumber Dompet *</label>
+              <select
+                value={sourceWallet}
+                onChange={(event) => setSourceWallet(event.target.value as WalletSource)}
+                required
+                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+              >
+                <option value="reguler">Dompet Reguler (Dana Lembaga)</option>
+                <option value="crowdfunding">Dompet Crowdfunding (Dana Campaign)</option>
+              </select>
+            </div>
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/50 px-3.5 py-2.5">
                 <div className="min-w-0">
@@ -223,8 +246,8 @@ export default function TambahPenyaluranPage() {
                   </p>
                   <p className="text-[11px] text-gray-500">
                     {sameTitleAsProgram
-                      ? 'Judul otomatis mengikuti nama program terpilih'
-                      : 'Nonaktif — silakan isi judul penyaluran secara manual'}
+                      ? 'Aktif: Judul otomatis mengikuti nama program terpilih'
+                      : 'Nonaktif: silakan isi judul penyaluran secara manual'}
                   </p>
                 </div>
                 <button
@@ -352,13 +375,31 @@ export default function TambahPenyaluranPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Satuan Penerima *</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">Lembaga Penerima *</label>
                 <input
                   type="text"
                   required
                   value={beneficiaryUnit}
                   onChange={(e) => setBeneficiaryUnit(e.target.value)}
                   className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Dana Dilaporkan / LPJ (Rp) <span className="text-gray-400 font-normal">(opsional)</span>
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-xs font-medium text-gray-500">
+                  Rp
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={reportedAmount}
+                  onChange={(e) => setReportedAmount(formatRupiahDigits(e.target.value))}
+                  placeholder="Kosongkan jika LPJ belum masuk (bisa diupdate di menu Rekening)"
+                  className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
                 />
               </div>
             </div>
