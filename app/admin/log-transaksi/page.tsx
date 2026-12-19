@@ -38,6 +38,28 @@ interface CekHashRow {
   dicek_pada: string;
 }
 
+interface LogAdminRow {
+  id: string;
+  admin_id: string;
+  admin_nama: string;
+  aksi: string;
+  tipe_data: string;
+  data_id: string | null;
+  dilakukan_pada: string;
+}
+
+function formatAdminAksiLabel(aksi: string) {
+  if (aksi === 'pembayaran.verifikasi') return 'Verifikasi Donasi Lunas';
+  if (aksi === 'pembayaran.tolak') return 'Tolak Pembayaran Donasi';
+  return aksi;
+}
+
+function getAdminAksiBadgeClass(aksi: string) {
+  if (aksi === 'pembayaran.verifikasi') return 'bg-emerald-50 text-emerald-700';
+  if (aksi === 'pembayaran.tolak') return 'bg-red-50 text-red-700';
+  return 'bg-blue-50 text-[#1E52A8]';
+}
+
 function formatWibDateTime(value?: string | null) {
   if (!value) return '-';
   const date = new Date(value);
@@ -118,12 +140,14 @@ export default function LogTransaksiPage() {
   const { globalSearch, setGlobalSearch } = useAdminData();
   const [logs, setLogs] = useState<EnrichedLogTransaksi[]>([]);
   const [hashChecks, setHashChecks] = useState<CekHashRow[]>([]);
+  const [adminLogs, setAdminLogs] = useState<LogAdminRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [filterTipe, setFilterTipe] = useState('Semua');
   const [filterAksi, setFilterAksi] = useState('Semua');
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
   const [showAllHashChecks, setShowAllHashChecks] = useState(false);
+  const [showAllAdminLogs, setShowAllAdminLogs] = useState(false);
 
   const loadData = useCallback(async () => {
     const supabase = createClient();
@@ -131,26 +155,46 @@ export default function LogTransaksiPage() {
     setErrorMsg('');
 
     try {
-      const [logRes, cekHashRes, donasiRes, pembayaranRes, kampanyeRes] = await Promise.all([
-        supabase
-          .from('log_transaksi')
-          .select('id, no_urut, versi_hash, tipe_data, data_id, aksi, teks_data, hash_sebelumnya, hash_sekarang, dicatat_pada')
-          .order('no_urut', { ascending: false }),
-        supabase
-          .from('cek_hash')
-          .select('id, mulai_urut, akhir_urut, hash_acuan, hash_hitung, rusak_di_urut, status, dicek_pada')
-          .order('dicek_pada', { ascending: false }),
-        supabase
-          .from('donasi')
-          .select('id, kode_donasi, kampanye_id, nama_donatur, nominal, anonim'),
-        supabase
-          .from('pembayaran')
-          .select('id, donasi_id, no_pesanan, nominal, metode_bayar'),
-        supabase.from('kampanye').select('id, judul'),
-      ]);
+      const [logRes, cekHashRes, donasiRes, pembayaranRes, kampanyeRes, logAdminRes, adminRes] =
+        await Promise.all([
+          supabase
+            .from('log_transaksi')
+            .select(
+              'id, no_urut, versi_hash, tipe_data, data_id, aksi, teks_data, hash_sebelumnya, hash_sekarang, dicatat_pada'
+            )
+            .order('no_urut', { ascending: false }),
+          supabase
+            .from('cek_hash')
+            .select(
+              'id, mulai_urut, akhir_urut, hash_acuan, hash_hitung, rusak_di_urut, status, dicek_pada'
+            )
+            .order('dicek_pada', { ascending: false }),
+          supabase
+            .from('donasi')
+            .select('id, kode_donasi, kampanye_id, nama_donatur, nominal, anonim'),
+          supabase
+            .from('pembayaran')
+            .select('id, donasi_id, no_pesanan, nominal, metode_bayar'),
+          supabase.from('kampanye').select('id, judul'),
+          supabase
+            .from('log_admin')
+            .select('id, admin_id, aksi, tipe_data, data_id, dilakukan_pada')
+            .order('dilakukan_pada', { ascending: false }),
+          supabase.from('admin').select('id, nama_lengkap'),
+        ]);
 
       if (logRes.error) throw new Error(logRes.error.message);
       if (cekHashRes.error) throw new Error(cekHashRes.error.message);
+
+      const adminNameMap = new Map<string, string>();
+      (adminRes.data || []).forEach((a) => adminNameMap.set(a.id, a.nama_lengkap));
+
+      setAdminLogs(
+        (logAdminRes.data || []).map((row) => ({
+          ...row,
+          admin_nama: adminNameMap.get(row.admin_id) || row.admin_id.slice(0, 8),
+        }))
+      );
 
       const kampanyeMap = new Map<string, string>();
       (kampanyeRes.data || []).forEach((k) => kampanyeMap.set(k.id, k.judul));
@@ -242,6 +286,7 @@ export default function LogTransaksiPage() {
       item.kode_ref.toLowerCase().includes(searchQuery) ||
       item.kampanye_judul.toLowerCase().includes(searchQuery) ||
       item.hash_sekarang.toLowerCase().includes(searchQuery) ||
+      String(item.nominal).includes(searchQuery.replace(/\D/g, '') || '__none__') ||
       String(item.no_urut).includes(searchQuery);
     return matchTipe && matchAksi && matchSearch;
   });
@@ -251,6 +296,7 @@ export default function LogTransaksiPage() {
   const latestCheck = hashChecks[0] || null;
   const latestUrut = logs[0]?.no_urut ?? 0;
   const visibleHashChecks = showAllHashChecks ? hashChecks : hashChecks.slice(0, 5);
+  const visibleAdminLogs = showAllAdminLogs ? adminLogs : adminLogs.slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -571,6 +617,78 @@ export default function LogTransaksiPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      {/* Box 3: Log Aktivitas Admin (log_admin) */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-[0_10px_26px_rgba(0,0,0,0.22)] overflow-hidden">
+        <div className="bg-[#1E52A8] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-white">Log Aktivitas Admin (log_admin)</h2>
+            <p className="text-xs text-blue-100">
+              Jejak audit verifikasi &amp; penolakan pembayaran manual oleh admin
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 bg-white/15 text-white rounded-full text-xs font-medium">
+              {adminLogs.length} Aktivitas
+            </span>
+            {adminLogs.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllAdminLogs((prev) => !prev)}
+                className="text-xs font-semibold text-blue-100 hover:text-white hover:underline transition-colors"
+              >
+                {showAllAdminLogs ? 'Tampilkan 5 Terbaru' : 'Lihat Semua →'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[700px] text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 text-[11px] font-semibold text-gray-500 uppercase border-b border-gray-100">
+                <th className="py-3 px-4">No</th>
+                <th className="py-3 px-4">Waktu (WIB)</th>
+                <th className="py-3 px-4">Admin</th>
+                <th className="py-3 px-4">Aksi</th>
+                <th className="py-3 px-4">Tipe Data</th>
+                <th className="py-3 px-4">ID Data</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-xs">
+              {visibleAdminLogs.map((item, idx) => (
+                <tr key={item.id} className="hover:bg-gray-50">
+                  <td className="py-3 px-4 text-gray-500">{idx + 1}</td>
+                  <td className="py-3 px-4 text-gray-600 whitespace-nowrap">
+                    {formatWibDateTime(item.dilakukan_pada)}
+                  </td>
+                  <td className="py-3 px-4 font-semibold text-gray-800">{item.admin_nama}</td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getAdminAksiBadgeClass(
+                        item.aksi
+                      )}`}
+                    >
+                      {formatAdminAksiLabel(item.aksi)}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-gray-600">{item.tipe_data}</td>
+                  <td className="py-3 px-4 font-mono text-gray-500" title={item.data_id || '-'}>
+                    {item.data_id ? `${item.data_id.slice(0, 8)}…` : '-'}
+                  </td>
+                </tr>
+              ))}
+              {!isLoading && adminLogs.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-gray-400">
+                    Belum ada aktivitas verifikasi admin yang tercatat.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

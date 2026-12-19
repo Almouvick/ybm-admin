@@ -113,7 +113,7 @@ export default function TambahGaleriPage() {
             required
             value={selectedDisbursementId}
             onChange={(e) => setDisbursementId(e.target.value)}
-            className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
           >
             {disbursements.map((d) => (
               <option key={d.disbursement_id} value={d.disbursement_id}>
@@ -128,7 +128,7 @@ export default function TambahGaleriPage() {
           <select
             value={visibility}
             onChange={(e) => setVisibility(e.target.value as 'public' | 'internal')}
-            className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
           >
             <option value="public">Publik</option>
             <option value="internal">Internal (Privat)</option>
@@ -146,7 +146,7 @@ export default function TambahGaleriPage() {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="Masukkan deskripsi kegiatan"
-            className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
           />
         </div>
 
@@ -157,7 +157,7 @@ export default function TambahGaleriPage() {
             required
             value={uploadedAt}
             onChange={(e) => setUploadedAt(e.target.value)}
-            className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
           />
         </div>
 
@@ -172,7 +172,7 @@ export default function TambahGaleriPage() {
             accept="image/*"
             required
             onChange={handleImageChange}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
+            className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
           />
           <p className="mt-1 text-[11px] text-gray-500">Format gambar, maksimal 2 MB.</p>
           {isReadingImage && <p className="mt-1 text-xs text-gray-500">Memproses gambar...</p>}

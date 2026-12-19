@@ -51,6 +51,15 @@ export interface Location {
 
 export type WalletSource = 'reguler' | 'crowdfunding';
 
+export interface DisbursementItem {
+  id?: string;
+  description: string;
+  amount: number;
+  order: number;
+  recipient_account_number?: string;
+  recipient_account_name?: string;
+}
+
 export interface Disbursement {
   disbursement_id: string;
   program_id: string;
@@ -67,6 +76,7 @@ export interface Disbursement {
   amount: number;
   reported_amount?: number;
   source_wallet?: WalletSource;
+  items?: DisbursementItem[];
   beneficiary_count: number;
   beneficiary_unit?: string;
   disbursed_at: string;

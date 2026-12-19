@@ -117,7 +117,7 @@ export default function TambahCampaignPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Masukkan nama campaign"
-            className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
           />
         </div>
 
@@ -127,7 +127,7 @@ export default function TambahCampaignPage() {
             <select
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
-              className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+              className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
             >
               <option value="">Tidak terkait program</option>
               {programs.map((p) => (
@@ -150,7 +150,7 @@ export default function TambahCampaignPage() {
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(formatRupiahDigits(e.target.value))}
                 placeholder="50.000.000"
-                className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                className="w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function TambahCampaignPage() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as CampaignCategory)}
-              className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+              className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
             >
               <option value="krisis_kemanusiaan">Krisis Kemanusiaan</option>
               <option value="bencana_alam">Bencana Alam</option>
@@ -174,7 +174,7 @@ export default function TambahCampaignPage() {
             <select
               value={urgency}
               onChange={(e) => setUrgency(e.target.value as CampaignUrgency)}
-              className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+              className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
             >
               <option value="mendesak">Mendesak</option>
               <option value="darurat">Darurat</option>
@@ -190,7 +190,7 @@ export default function TambahCampaignPage() {
               required
               value={startAt}
               onChange={(e) => setStartAt(e.target.value)}
-              className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+              className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
             />
           </div>
           <div>
@@ -200,7 +200,7 @@ export default function TambahCampaignPage() {
               required
               value={endAt}
               onChange={(e) => setEndAt(e.target.value)}
-              className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+              className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
             />
           </div>
         </div>
@@ -210,7 +210,7 @@ export default function TambahCampaignPage() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as 'Aktif' | 'Selesai')}
-            className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
           >
             <option value="Aktif">Aktif</option>
             <option value="Selesai">Selesai</option>
@@ -226,7 +226,7 @@ export default function TambahCampaignPage() {
             type="file"
             accept="image/*"
             onChange={handleThumbnailChange}
-            className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
+            className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
           />
           <p className="mt-1 text-[11px] text-gray-500">Gambar maksimal 2 MB.</p>
           {imageError && <p className="mt-1 text-xs text-red-600">{imageError}</p>}

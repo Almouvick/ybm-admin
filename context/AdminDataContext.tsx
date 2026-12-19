@@ -159,7 +159,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         supabase
           .from('penyaluran')
           .select(
-            'id, slug, program_id, kampanye_id, lokasi_id, judul, deskripsi, catatan, no_berita_acara, nominal, sumber_dompet, dana_dilaporkan, jumlah_penerima, satuan_penerima, jenis_bantuan, foto_url, tanggal_salur, status, terbit_pada, program(nama, pilar_id, pilar(nama)), lokasi(provinsi, kota_kabupaten, kecamatan, desa, lat, lng)'
+            'id, slug, program_id, kampanye_id, lokasi_id, judul, deskripsi, catatan, no_berita_acara, nominal, sumber_dompet, dana_dilaporkan, jumlah_penerima, satuan_penerima, jenis_bantuan, foto_url, tanggal_salur, status, terbit_pada, program(nama, pilar_id, pilar(nama)), lokasi(provinsi, kota_kabupaten, kecamatan, desa, lat, lng), rincian_penyaluran(id, uraian, nominal, urutan, rincian_rekening_penerima(no_rekening, atas_nama))'
           )
           .order('tanggal_salur', { ascending: false }),
         supabase
@@ -260,6 +260,23 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
               amount: Number(row.nominal),
               reported_amount: Number(row.dana_dilaporkan ?? 0),
               source_wallet: (row.sumber_dompet === 'crowdfunding' ? 'crowdfunding' : 'reguler'),
+              items: Array.isArray(row.rincian_penyaluran)
+                ? [...row.rincian_penyaluran]
+                    .sort((a, b) => Number(a.urutan) - Number(b.urutan))
+                    .map((item) => {
+                      const rekJoin = Array.isArray(item.rincian_rekening_penerima)
+                        ? item.rincian_rekening_penerima[0]
+                        : item.rincian_rekening_penerima;
+                      return {
+                        id: item.id,
+                        description: item.uraian,
+                        amount: Number(item.nominal),
+                        order: Number(item.urutan),
+                        recipient_account_number: rekJoin?.no_rekening || undefined,
+                        recipient_account_name: rekJoin?.atas_nama || undefined,
+                      };
+                    })
+                : [],
               beneficiary_count: Number(row.jumlah_penerima),
               beneficiary_unit: row.satuan_penerima,
               disbursed_at: formatDisplayDate(row.tanggal_salur),
@@ -439,30 +456,86 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     const dbStatus = isScheduled ? 'terjadwal' : 'terbit';
     const title = newDisb.title?.trim() || `${newDisb.program_name} - ${newDisb.location_name}`;
 
-    const { error } = await supabase.from('penyaluran').insert({
-      slug: slugify(title),
-      program_id: newDisb.program_id,
-      kampanye_id: newDisb.campaign_id || null,
-      lokasi_id: lokasiRow.id,
-      judul: title,
-      deskripsi: newDisb.description || null,
-      catatan: newDisb.notes || null,
-      no_berita_acara: newDisb.no_berita_acara?.trim() || null,
-      nominal: newDisb.amount,
-      sumber_dompet: newDisb.source_wallet || 'reguler',
-      dana_dilaporkan: newDisb.reported_amount ?? 0,
-      jumlah_penerima: newDisb.beneficiary_count,
-      satuan_penerima: newDisb.beneficiary_unit?.trim() || 'Penerima Manfaat',
-      jenis_bantuan: [newDisb.assistance_type],
-      foto_url: fotoUrl || null,
-      tanggal_salur: newDisb.disbursed_at,
-      status: dbStatus,
-      dibuat_oleh: user.id,
-      diverifikasi_oleh: dbStatus === 'terbit' ? user.id : null,
-      terbit_pada: dbStatus === 'terbit' ? new Date().toISOString() : null,
-    });
+    const { data: insertedPenyaluran, error } = await supabase
+      .from('penyaluran')
+      .insert({
+        slug: slugify(title),
+        program_id: newDisb.program_id,
+        kampanye_id: newDisb.campaign_id || null,
+        lokasi_id: lokasiRow.id,
+        judul: title,
+        deskripsi: newDisb.description || null,
+        catatan: newDisb.notes || null,
+        no_berita_acara: newDisb.no_berita_acara?.trim() || null,
+        nominal: newDisb.amount,
+        sumber_dompet: newDisb.source_wallet || 'reguler',
+        dana_dilaporkan: newDisb.reported_amount ?? 0,
+        jumlah_penerima: newDisb.beneficiary_count,
+        satuan_penerima: newDisb.beneficiary_unit?.trim() || 'Penerima Manfaat',
+        jenis_bantuan: [newDisb.assistance_type],
+        foto_url: fotoUrl || null,
+        tanggal_salur: newDisb.disbursed_at,
+        status: dbStatus,
+        dibuat_oleh: user.id,
+        diverifikasi_oleh: dbStatus === 'terbit' ? user.id : null,
+        terbit_pada: dbStatus === 'terbit' ? new Date().toISOString() : null,
+      })
+      .select('id')
+      .single();
 
-    if (error) throw new Error(error.message);
+    if (error || !insertedPenyaluran) {
+      throw new Error(error?.message || 'Gagal menyimpan data penyaluran.');
+    }
+
+    const validItems = (newDisb.items || []).filter(
+      (item) => item.description.trim().length > 0 && item.amount >= 0
+    );
+
+    if (validItems.length > 0) {
+      const { data: insertedRincian, error: rincianError } = await supabase
+        .from('rincian_penyaluran')
+        .insert(
+          validItems.map((item, idx) => ({
+            penyaluran_id: insertedPenyaluran.id,
+            uraian: item.description.trim(),
+            nominal: Math.round(item.amount),
+            urutan: idx + 1,
+          }))
+        )
+        .select('id, urutan');
+
+      if (rincianError) {
+        throw new Error(`Penyaluran tersimpan, tetapi gagal menyimpan rincian: ${rincianError.message}`);
+      }
+
+      if (insertedRincian && insertedRincian.length > 0) {
+        const rekeningPayload = insertedRincian
+          .map((insertedRow) => {
+            const src = validItems[Number(insertedRow.urutan) - 1];
+            const noRek = src?.recipient_account_number?.trim() || null;
+            const atasNama = src?.recipient_account_name?.trim() || null;
+            if (!noRek && !atasNama) return null;
+            return {
+              rincian_penyaluran_id: insertedRow.id,
+              no_rekening: noRek,
+              atas_nama: atasNama,
+            };
+          })
+          .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+        if (rekeningPayload.length > 0) {
+          const { error: rekError } = await supabase
+            .from('rincian_rekening_penerima')
+            .insert(rekeningPayload);
+          if (rekError) {
+            throw new Error(
+              `Rincian tersimpan, tetapi gagal menyimpan rekening penerima: ${rekError.message}`
+            );
+          }
+        }
+      }
+    }
+
     await refreshData();
   };
 

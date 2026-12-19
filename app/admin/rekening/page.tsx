@@ -994,7 +994,7 @@ export default function RekeningPage() {
                   value={incTitle}
                   onChange={(e) => setIncTitle(e.target.value)}
                   placeholder="Contoh: Dropping dana dari YBM pusat"
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
 
@@ -1004,7 +1004,7 @@ export default function RekeningPage() {
                   <select
                     value={incSource}
                     onChange={(e) => setIncSource(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+                    className="w-full px-3 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
                   >
                     <option value="Dropping YBM Pusat">Dropping YBM Pusat</option>
                     <option value="Infaq / Sedekah">Infaq / Sedekah</option>
@@ -1018,7 +1018,7 @@ export default function RekeningPage() {
                     required
                     value={incDate}
                     onChange={(e) => setIncDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                    className="w-full px-3 py-2 border border-gray-400 rounded-lg text-xs text-black"
                   />
                 </div>
               </div>
@@ -1036,7 +1036,7 @@ export default function RekeningPage() {
                     value={incNominal}
                     onChange={(e) => setIncNominal(formatRupiahDigits(e.target.value))}
                     placeholder="100.000.000"
-                    className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                    className="w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                   />
                 </div>
               </div>
@@ -1050,7 +1050,7 @@ export default function RekeningPage() {
                   value={incRef}
                   onChange={(e) => setIncRef(e.target.value)}
                   placeholder="Opsional"
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
 
@@ -1061,7 +1061,7 @@ export default function RekeningPage() {
                   value={incNotes}
                   onChange={(e) => setIncNotes(e.target.value)}
                   placeholder="Opsional"
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
 
@@ -1117,7 +1117,7 @@ export default function RekeningPage() {
                     value={targetRegInput}
                     onChange={(e) => setTargetRegInput(formatRupiahDigits(e.target.value))}
                     placeholder="3.000.000.000"
-                    className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                    className="w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                   />
                 </div>
               </div>
@@ -1136,7 +1136,7 @@ export default function RekeningPage() {
                     value={targetCfInput}
                     onChange={(e) => setTargetCfInput(formatRupiahDigits(e.target.value))}
                     placeholder="2.000.000.000"
-                    className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                    className="w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                   />
                 </div>
               </div>
@@ -1227,7 +1227,7 @@ export default function RekeningPage() {
                     value={lpjAmountInput}
                     onChange={(e) => setLpjAmountInput(formatRupiahDigits(e.target.value))}
                     placeholder="0"
-                    className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                    className="w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                   />
                 </div>
               </div>

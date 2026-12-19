@@ -6,10 +6,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useAdminData } from '@/context/AdminDataContext';
 import DeleteModal from '@/components/delete-modal';
+import type { Disbursement } from '@/types';
 
 export default function PenyaluranPage() {
   const { disbursements, programs, deleteDisbursement, globalSearch, setGlobalSearch } = useAdminData();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [detailDisbursement, setDetailDisbursement] = useState<Disbursement | null>(null);
 
   const [filterProgram, setFilterProgram] = useState('Semua');
   const [filterPillar, setFilterPillar] = useState('Semua');
@@ -185,7 +187,23 @@ export default function PenyaluranPage() {
                       <span className="text-gray-400">-</span>
                     )}
                   </td>
-                  <td className="py-3.5 px-4 font-semibold text-gray-800">{item.program_name}</td>
+                  <td className="py-3.5 px-4">
+                    <div className="font-semibold text-gray-800">{item.title || item.program_name}</div>
+                    {item.no_berita_acara && (
+                      <div className="font-mono text-[10px] text-gray-500 mt-0.5">
+                        {item.no_berita_acara}
+                      </div>
+                    )}
+                    {item.items && item.items.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDetailDisbursement(item)}
+                        className="mt-1 inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#1E52A8] hover:underline"
+                      >
+                        📋 {item.items.length} Rincian Item
+                      </button>
+                    )}
+                  </td>
                   <td className="py-3.5 px-4 text-gray-600">{item.pillar_name}</td>
                   <td className="py-3.5 px-4 text-gray-600">{item.assistance_type}</td>
                   <td className="py-3.5 px-4 text-gray-600">{item.location_name}</td>
@@ -254,6 +272,100 @@ export default function PenyaluranPage() {
         </div>
         </div>
       </div>
+
+      {detailDisbursement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-3xl rounded-xl border border-gray-200 bg-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] overflow-hidden my-auto">
+            <div className="bg-[#1E52A8] px-5 py-3.5 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-white">Rincian Item Penyaluran</h3>
+                <p className="text-[11px] text-blue-100">
+                  {detailDisbursement.title || detailDisbursement.program_name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailDisbursement(null)}
+                className="text-blue-100 hover:text-white text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs">
+                <div>
+                  <span className="text-gray-500">Kodifikasi / BA: </span>
+                  <span className="font-mono font-semibold text-gray-800">
+                    {detailDisbursement.no_berita_acara || '-'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500">Lokasi: </span>
+                  <span className="font-semibold text-gray-800">
+                    {detailDisbursement.location_name}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500">Total Dana: </span>
+                  <span className="font-bold text-[#1E52A8]">
+                    Rp {detailDisbursement.amount.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500">Tanggal: </span>
+                  <span className="font-medium text-gray-800">
+                    {detailDisbursement.disbursed_at}
+                  </span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-lg border border-gray-200">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-gray-50 text-[11px] font-semibold text-gray-500 uppercase border-b border-gray-100">
+                      <th className="py-2.5 px-3.5 w-10">No</th>
+                      <th className="py-2.5 px-3.5">Nama / Keterangan</th>
+                      <th className="py-2.5 px-3.5">No. Rekening Penerima</th>
+                      <th className="py-2.5 px-3.5">Atas Nama Rekening</th>
+                      <th className="py-2.5 px-3.5 text-right">Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {(detailDisbursement.items || []).map((row, idx) => (
+                      <tr key={row.id || idx} className="hover:bg-gray-50">
+                        <td className="py-2.5 px-3.5 text-gray-500">{idx + 1}</td>
+                        <td className="py-2.5 px-3.5 text-gray-800 font-medium">
+                          {row.description}
+                        </td>
+                        <td className="py-2.5 px-3.5 font-mono text-gray-600 whitespace-nowrap">
+                          {row.recipient_account_number || '-'}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-gray-700">
+                          {row.recipient_account_name || '-'}
+                        </td>
+                        <td className="py-2.5 px-3.5 text-right font-semibold text-gray-900 whitespace-nowrap">
+                          Rp {row.amount.toLocaleString('id-ID')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setDetailDisbursement(null)}
+                  className="px-4 py-2 bg-[#1E52A8] hover:bg-[#174188] text-white rounded-lg text-xs font-semibold"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <DeleteModal
         isOpen={!!deleteId}

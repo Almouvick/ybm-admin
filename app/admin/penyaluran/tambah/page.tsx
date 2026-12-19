@@ -50,6 +50,15 @@ export default function TambahPenyaluranPage() {
   const [noBeritaAcara, setNoBeritaAcara] = useState('');
   const [assistanceType, setAssistanceType] = useState('');
   const [amount, setAmount] = useState('');
+  const [itemRows, setItemRows] = useState<
+    {
+      id: string;
+      description: string;
+      amount: string;
+      recipientAccountNumber: string;
+      recipientAccountName: string;
+    }[]
+  >([]);
   const [beneficiaryCount, setBeneficiaryCount] = useState('');
   const [beneficiaryUnit, setBeneficiaryUnit] = useState('Penerima Manfaat');
   const [disbursedAt, setDisbursedAt] = useState('');
@@ -66,6 +75,39 @@ export default function TambahPenyaluranPage() {
 
   const selectedProgramId = programId || programs[0]?.program_id || '';
   const selectedProgram = programs.find((p) => p.program_id === selectedProgramId);
+  const hasItemRows = itemRows.length > 0;
+  const totalItemsAmount = itemRows.reduce((sum, row) => sum + parseRupiahDigits(row.amount), 0);
+
+  const addItemRow = () => {
+    setItemRows((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        description: '',
+        amount: '',
+        recipientAccountNumber: '',
+        recipientAccountName: '',
+      },
+    ]);
+  };
+
+  const updateItemRow = (
+    id: string,
+    field: 'description' | 'amount' | 'recipientAccountNumber' | 'recipientAccountName',
+    value: string
+  ) => {
+    setItemRows((prev) =>
+      prev.map((row) =>
+        row.id === id
+          ? { ...row, [field]: field === 'amount' ? formatRupiahDigits(value) : value }
+          : row
+      )
+    );
+  };
+
+  const removeItemRow = (id: string) => {
+    setItemRows((prev) => prev.filter((row) => row.id !== id));
+  };
 
   const resetForm = () => {
     setProgramId('');
@@ -77,6 +119,7 @@ export default function TambahPenyaluranPage() {
     setNoBeritaAcara('');
     setAssistanceType('');
     setAmount('');
+    setItemRows([]);
     setBeneficiaryCount('');
     setBeneficiaryUnit('Penerima Manfaat');
     setDisbursedAt('');
@@ -128,7 +171,25 @@ export default function TambahPenyaluranPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError('');
-    const parsedAmount = parseRupiahDigits(amount);
+
+    const parsedItems = itemRows
+      .map((row, idx) => ({
+        description: row.description.trim(),
+        amount: parseRupiahDigits(row.amount),
+        order: idx + 1,
+        recipient_account_number: row.recipientAccountNumber.trim() || undefined,
+        recipient_account_name: row.recipientAccountName.trim() || undefined,
+      }))
+      .filter((row) => row.description.length > 0 || row.amount > 0);
+
+    if (parsedItems.some((row) => !row.description || row.amount <= 0)) {
+      setSubmitError(
+        'Setiap baris rincian item harus memiliki Nama / Keterangan dan nominal lebih dari Rp 0.'
+      );
+      return;
+    }
+
+    const parsedAmount = hasItemRows ? totalItemsAmount : parseRupiahDigits(amount);
     if (parsedAmount <= 0) {
       setSubmitError('Jumlah dana harus lebih dari Rp 0.');
       return;
@@ -163,6 +224,7 @@ export default function TambahPenyaluranPage() {
         amount: parsedAmount,
         source_wallet: sourceWallet,
         reported_amount: parseRupiahDigits(reportedAmount),
+        items: parsedItems,
         beneficiary_count: Number(beneficiaryCount),
         beneficiary_unit: beneficiaryUnit,
         disbursed_at: disbursedAt,
@@ -198,7 +260,7 @@ export default function TambahPenyaluranPage() {
                 value={selectedProgramId}
                 onChange={(e) => setProgramId(e.target.value)}
                 required
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
               >
                 {programs.map((p) => (
                   <option key={p.program_id} value={p.program_id}>
@@ -216,7 +278,7 @@ export default function TambahPenyaluranPage() {
                   setCampaignId(val);
                   if (val) setSourceWallet('crowdfunding');
                 }}
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
               >
                 <option value="">Tidak terkait campaign</option>
                 {campaigns.map((campaign) => (
@@ -232,7 +294,7 @@ export default function TambahPenyaluranPage() {
                 value={sourceWallet}
                 onChange={(event) => setSourceWallet(event.target.value as WalletSource)}
                 required
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
               >
                 <option value="reguler">Dompet Reguler (Dana Lembaga)</option>
                 <option value="crowdfunding">Dompet Crowdfunding (Dana Campaign)</option>
@@ -289,7 +351,7 @@ export default function TambahPenyaluranPage() {
                       ? 'Otomatis mengikuti nama program'
                       : 'Masukkan judul penyaluran secara manual'
                   }
-                  className={`w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs ${
+                  className={`w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs ${
                     sameTitleAsProgram
                       ? 'bg-gray-50 text-gray-600 cursor-not-allowed'
                       : 'bg-white text-black'
@@ -298,13 +360,15 @@ export default function TambahPenyaluranPage() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">No. Berita Acara</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                No. Kodifikasi / Berita Acara
+              </label>
               <input
                 type="text"
                 value={noBeritaAcara}
                 onChange={(e) => setNoBeritaAcara(e.target.value)}
-                placeholder="Contoh: BA-YBM/RO-BDG/2026/EDU-013"
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                placeholder="Contoh: BDG/01/01/0039/III/26"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
             </div>
             <div>
@@ -315,7 +379,7 @@ export default function TambahPenyaluranPage() {
                 value={assistanceType}
                 onChange={(e) => setAssistanceType(e.target.value)}
                 placeholder="Contoh: Paket Sembako / Beasiswa"
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
             </div>
             <div>
@@ -327,7 +391,7 @@ export default function TambahPenyaluranPage() {
                 required
                 value={disbursedAt}
                 onChange={(event) => handleDateChange(event.target.value)}
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
             </div>
             <div aria-live="polite" className="flex items-center gap-2 text-xs">
@@ -354,13 +418,23 @@ export default function TambahPenyaluranPage() {
                   <input
                     type="text"
                     inputMode="numeric"
-                    required
-                    value={amount}
+                    required={!hasItemRows}
+                    readOnly={hasItemRows}
+                    value={hasItemRows ? totalItemsAmount.toLocaleString('id-ID') : amount}
                     onChange={(e) => setAmount(formatRupiahDigits(e.target.value))}
                     placeholder="15.000.000"
-                    className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                    className={`w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs ${
+                      hasItemRows
+                        ? 'bg-gray-50 text-gray-700 font-semibold cursor-not-allowed'
+                        : 'text-black'
+                    }`}
                   />
                 </div>
+                {hasItemRows && (
+                  <p className="mt-1 text-[10px] text-[#1E52A8]">
+                    Otomatis dijumlahkan dari {itemRows.length} rincian item
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Jumlah Penerima *</label>
@@ -371,7 +445,7 @@ export default function TambahPenyaluranPage() {
                   value={beneficiaryCount}
                   onChange={(e) => setBeneficiaryCount(e.target.value)}
                   placeholder="100"
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
               <div>
@@ -381,7 +455,7 @@ export default function TambahPenyaluranPage() {
                   required
                   value={beneficiaryUnit}
                   onChange={(e) => setBeneficiaryUnit(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
             </div>
@@ -399,9 +473,130 @@ export default function TambahPenyaluranPage() {
                   value={reportedAmount}
                   onChange={(e) => setReportedAmount(formatRupiahDigits(e.target.value))}
                   placeholder="Kosongkan jika LPJ belum masuk (bisa diupdate di menu Rekening)"
-                  className="w-full pl-9 pr-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full pl-9 pr-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
+            </div>
+
+            {/* Rincian Item / Penerima (rincian_penyaluran) */}
+            <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-gray-800">
+                    Rincian Item / Penerima <span className="text-gray-400 font-normal">(opsional)</span>
+                  </p>
+                  <p className="text-[11px] text-gray-500">
+                    Gunakan jika 1 kodifikasi memiliki beberapa item anggaran atau daftar penerima.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={addItemRow}
+                  className="px-3 py-1.5 bg-[#1E52A8] hover:bg-[#174188] text-white rounded-lg text-[11px] font-semibold transition-colors"
+                >
+                  + Tambah Baris
+                </button>
+              </div>
+
+              {itemRows.length > 0 && (
+                <div className="space-y-2.5">
+                  {itemRows.map((row, index) => (
+                    <div
+                      key={row.id}
+                      className="rounded-lg border border-gray-200 bg-white p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-gray-500">
+                          Item #{index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeItemRow(row.id)}
+                          aria-label={`Hapus baris rincian ${index + 1}`}
+                          className="px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                        >
+                          ✕ Hapus
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div className="sm:col-span-7">
+                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                            Nama / Keterangan *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={row.description}
+                            onChange={(e) => updateItemRow(row.id, 'description', e.target.value)}
+                            placeholder="Nama / Keterangan"
+                            className="w-full px-3 py-1.5 border border-gray-400 rounded-md text-xs text-black focus:border-[#1E52A8] focus:outline-none"
+                          />
+                        </div>
+                        <div className="sm:col-span-5">
+                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                            Nominal (Rp) *
+                          </label>
+                          <div className="relative">
+                            <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-[11px] font-medium text-gray-500">
+                              Rp
+                            </span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              required
+                              value={row.amount}
+                              onChange={(e) => updateItemRow(row.id, 'amount', e.target.value)}
+                              placeholder="Nominal"
+                              className="w-full pl-8 pr-2.5 py-1.5 border border-gray-400 rounded-md text-xs text-black focus:border-[#1E52A8] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                            No. Rekening Penerima
+                          </label>
+                          <input
+                            type="text"
+                            value={row.recipientAccountNumber}
+                            onChange={(e) =>
+                              updateItemRow(row.id, 'recipientAccountNumber', e.target.value)
+                            }
+                            placeholder="Contoh: BRI 059301004285534 / CASH"
+                            className="w-full px-3 py-1.5 border border-gray-400 rounded-md text-xs text-black focus:border-[#1E52A8] focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                            Atas Nama Rekening
+                          </label>
+                          <input
+                            type="text"
+                            value={row.recipientAccountName}
+                            onChange={(e) =>
+                              updateItemRow(row.id, 'recipientAccountName', e.target.value)
+                            }
+                            placeholder="Nama pemilik rekening tujuan"
+                            className="w-full px-3 py-1.5 border border-gray-400 rounded-md text-xs text-black focus:border-[#1E52A8] focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="flex items-center justify-between rounded-lg bg-blue-50/60 border border-blue-100 px-3 py-2 text-xs">
+                    <span className="text-gray-600">
+                      Total dari {itemRows.length} Rincian Item:
+                    </span>
+                    <span className="font-bold text-[#1E52A8]">
+                      Rp {totalItemsAmount.toLocaleString('id-ID')}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -414,7 +609,7 @@ export default function TambahPenyaluranPage() {
                   required
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
               <div>
@@ -424,7 +619,7 @@ export default function TambahPenyaluranPage() {
                   required
                   value={regencyCity}
                   onChange={(e) => setRegencyCity(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
             </div>
@@ -447,7 +642,7 @@ export default function TambahPenyaluranPage() {
                 accept="image/*"
                 required
                 onChange={handleThumbnailChange}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
+                className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
               />
               <p className="mt-1 text-[11px] text-gray-500">Gambar maksimal 2 MB.</p>
               {imageError && <p className="mt-1 text-xs text-red-600">{imageError}</p>}

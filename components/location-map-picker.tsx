@@ -177,7 +177,7 @@ export default function LocationMapPicker({
               }
             }}
             placeholder="Cari alamat, kecamatan, atau kota (misal: Cileunyi Bandung)"
-            className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-xs text-black"
+            className="flex-1 px-3 py-2 border border-gray-400 rounded-lg text-xs text-black focus:border-[#1E52A8] focus:outline-none focus:ring-2 focus:ring-[#1E52A8]/20"
           />
           <button
             type="button"

@@ -71,7 +71,7 @@ export default function TambahProgramPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Masukkan nama program"
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
             </div>
 
@@ -80,7 +80,7 @@ export default function TambahProgramPage() {
               <select
                 value={pillarName}
                 onChange={(e) => setPillarName(e.target.value as PillarName)}
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
               >
                 <option value="Pendidikan">Pendidikan</option>
                 <option value="Ekonomi">Ekonomi</option>
@@ -98,7 +98,7 @@ export default function TambahProgramPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Masukkan deskripsi program"
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
             </div>
 
@@ -107,7 +107,7 @@ export default function TambahProgramPage() {
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'Aktif' | 'Terjadwal')}
-                className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black bg-white"
+                className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
               >
                 <option value="Aktif">Aktif</option>
                 <option value="Terjadwal">Terjadwal</option>
@@ -124,7 +124,7 @@ export default function TambahProgramPage() {
                   required
                   value={scheduledPublishAt}
                   onChange={(e) => setScheduledPublishAt(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-xs text-black"
+                  className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
                 />
               </div>
             )}
@@ -137,7 +137,7 @@ export default function TambahProgramPage() {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setThumbnailFile(e.target.files?.[0])}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
+                className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
               />
             </div>
             <div>
@@ -146,7 +146,7 @@ export default function TambahProgramPage() {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setBannerFile(e.target.files?.[0])}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
+                className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
               />
             </div>
           </div>

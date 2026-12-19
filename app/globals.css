@@ -19,6 +19,21 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Light mode: perjelas garis tepi seluruh field input/select/textarea di form */
+html:not(.dark) form input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) form select,
+html:not(.dark) form textarea {
+  border-color: #9ca3af;
+}
+
+html:not(.dark) form input:not([type="checkbox"]):not([type="radio"]):focus,
+html:not(.dark) form select:focus,
+html:not(.dark) form textarea:focus {
+  border-color: #1e52a8;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(30, 82, 168, 0.2);
+}
+
 /* =========================================================
    Dark Mode Theme (YBM SIGAP ZIS Admin)
    ========================================================= */
