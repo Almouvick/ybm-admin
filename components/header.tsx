@@ -40,7 +40,7 @@ export default function Header({ onOpenSidebar }: HeaderProps) {
     if (pathname.includes('/penyaluran')) return 'Penyaluran';
     if (pathname.includes('/verifikasi-pembayaran')) return 'Verifikasi Pembayaran';
     if (pathname.includes('/log-transaksi')) return 'Log Transaksi';
-    if (pathname.includes('/berita')) return 'Portal Berita';
+    if (pathname.includes('/achievement') || pathname.includes('/berita')) return 'Achievement';
     if (pathname.includes('/galeri')) return 'Galeri';
     return 'Dashboard';
   };

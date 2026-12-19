@@ -119,8 +119,10 @@ export default function RekeningPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Balance control detail toggle & regular income list toggle
+  // Balance control detail toggle, search & regular income list toggle
   const [showBalanceDetail, setShowBalanceDetail] = useState(false);
+  const [lpjSearch, setLpjSearch] = useState('');
+  const [lpjStatusFilter, setLpjStatusFilter] = useState<'Semua' | 'balance' | 'belum_balance' | 'reimburse'>('Semua');
   const [showAllRegularIncomes, setShowAllRegularIncomes] = useState(false);
 
   // Modal: Tambah Pemasukan Reguler
@@ -276,6 +278,35 @@ export default function RekeningPage() {
   const visibleRegularIncomes = showAllRegularIncomes
     ? filteredRegularIncomes
     : filteredRegularIncomes.slice(0, 5);
+
+  const lpjQuery = lpjSearch.trim().toLowerCase();
+  const filteredBalanceDisbursements = useMemo(() => {
+    return disbursements.filter((item) => {
+      const reported = item.reported_amount ?? 0;
+      const piutang = item.amount - reported;
+      const matchStatus =
+        lpjStatusFilter === 'Semua' ||
+        (lpjStatusFilter === 'balance' && piutang === 0) ||
+        (lpjStatusFilter === 'belum_balance' && piutang > 0) ||
+        (lpjStatusFilter === 'reimburse' && piutang < 0);
+
+      const searchableText = [
+        item.title || '',
+        item.program_name || '',
+        item.no_berita_acara || '',
+        item.location_name || '',
+        item.disbursed_at || '',
+        item.source_wallet === 'crowdfunding' ? 'crowdfunding' : 'reguler',
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const matchGlobal = !searchQuery || searchableText.includes(searchQuery);
+      const matchLocal = !lpjQuery || searchableText.includes(lpjQuery);
+
+      return matchStatus && matchGlobal && matchLocal;
+    });
+  }, [disbursements, lpjStatusFilter, lpjQuery, searchQuery]);
 
   // Handlers
   const handleAddRegularIncome = async (e: React.FormEvent) => {
@@ -870,100 +901,170 @@ export default function RekeningPage() {
 
           {/* Detail Tabel Penyaluran & Balance */}
           {showBalanceDetail && (
-            <div className="overflow-x-auto rounded-lg border border-gray-200">
-              <table className="w-full min-w-[820px] text-left border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 text-[11px] font-semibold text-gray-500 uppercase border-b border-gray-100">
-                    <th className="py-3 px-4">No</th>
-                    <th className="py-3 px-4">Nama Penyaluran / Program</th>
-                    <th className="py-3 px-4">Dompet</th>
-                    <th className="py-3 px-4">Dana Keluar</th>
-                    <th className="py-3 px-4">Dana Dilaporkan</th>
-                    <th className="py-3 px-4">Piutang / Selisih</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 text-xs">
-                  {disbursements.map((item, idx) => {
-                    const reported = item.reported_amount ?? 0;
-                    const piutang = item.amount - reported;
-                    const balanced = piutang === 0;
-                    return (
-                      <tr key={item.disbursement_id} className="hover:bg-gray-50">
-                        <td className="py-3 px-4 text-gray-500">{idx + 1}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-gray-800">
-                            {item.title || item.program_name}
-                          </div>
-                          <div className="text-[11px] text-gray-500">
-                            {item.location_name} / {item.disbursed_at}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                              item.source_wallet === 'crowdfunding'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-blue-50 text-[#1E52A8]'
-                            }`}
-                          >
-                            {item.source_wallet === 'crowdfunding' ? 'Crowdfunding' : 'Reguler'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-semibold text-gray-900 whitespace-nowrap">
-                          {formatRupiah(item.amount)}
-                        </td>
-                        <td className="py-3 px-4 font-semibold text-gray-800 whitespace-nowrap">
-                          {formatRupiah(reported)}
-                        </td>
-                        <td
-                          className={`py-3 px-4 font-semibold whitespace-nowrap ${
-                            balanced
-                              ? 'text-emerald-600'
-                              : piutang < 0
-                                ? 'text-red-600'
-                                : 'text-amber-600'
-                          }`}
-                        >
-                          {piutang < 0
-                            ? `Reimburse ${formatRupiah(Math.abs(piutang))}`
-                            : formatRupiah(piutang)}
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+            <div className="space-y-3">
+              {/* Bar Pencarian & Filter Kontrol Piutang */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <input
+                    type="text"
+                    value={lpjSearch}
+                    onChange={(e) => setLpjSearch(e.target.value)}
+                    placeholder="Cari penyaluran, kodifikasi, program, atau lokasi..."
+                    aria-label="Cari penyaluran di tabel kontrol piutang"
+                    className="w-full pl-9 pr-8 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white focus:border-[#1E52A8] focus:outline-none focus:ring-2 focus:ring-[#1E52A8]/20"
+                  />
+                  <svg
+                    className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                  {lpjSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setLpjSearch('')}
+                      aria-label="Hapus pencarian kontrol piutang"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-gray-600"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    aria-label="Filter status balance LPJ"
+                    value={lpjStatusFilter}
+                    onChange={(e) =>
+                      setLpjStatusFilter(
+                        e.target.value as 'Semua' | 'balance' | 'belum_balance' | 'reimburse'
+                      )
+                    }
+                    className="px-3 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white focus:border-[#1E52A8] focus:outline-none"
+                  >
+                    <option value="Semua">Semua Status LPJ</option>
+                    <option value="belum_balance">Belum Balance</option>
+                    <option value="reimburse">Perlu Reimburse</option>
+                    <option value="balance">Sudah Balance</option>
+                  </select>
+
+                  <span className="text-[11px] font-medium text-gray-500">
+                    Menampilkan{' '}
+                    <strong className="text-gray-800">{filteredBalanceDisbursements.length}</strong>{' '}
+                    dari {disbursements.length} penyaluran
+                  </span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-lg border border-gray-300">
+                <table className="w-full min-w-[820px] text-left border-collapse">
+                  <thead>
+                    <tr className="bg-gray-50 text-[11px] font-semibold text-gray-500 uppercase border-b border-gray-200">
+                      <th className="py-3 px-4">No</th>
+                      <th className="py-3 px-4">Nama Penyaluran / Program</th>
+                      <th className="py-3 px-4">Dompet</th>
+                      <th className="py-3 px-4">Dana Keluar</th>
+                      <th className="py-3 px-4">Dana Dilaporkan</th>
+                      <th className="py-3 px-4">Piutang / Selisih</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 text-xs">
+                    {filteredBalanceDisbursements.map((item, idx) => {
+                      const reported = item.reported_amount ?? 0;
+                      const piutang = item.amount - reported;
+                      const balanced = piutang === 0;
+                      return (
+                        <tr key={item.disbursement_id} className="hover:bg-gray-50">
+                          <td className="py-3 px-4 text-gray-500">{idx + 1}</td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-gray-800">
+                              {item.title || item.program_name}
+                            </div>
+                            {item.no_berita_acara && (
+                              <div className="font-mono text-[10px] text-gray-500 mt-0.5">
+                                {item.no_berita_acara}
+                              </div>
+                            )}
+                            <div className="text-[11px] text-gray-500">
+                              {item.location_name} / {item.disbursed_at}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                item.source_wallet === 'crowdfunding'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-blue-50 text-[#1E52A8]'
+                              }`}
+                            >
+                              {item.source_wallet === 'crowdfunding' ? 'Crowdfunding' : 'Reguler'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-gray-900 whitespace-nowrap">
+                            {formatRupiah(item.amount)}
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-gray-800 whitespace-nowrap">
+                            {formatRupiah(reported)}
+                          </td>
+                          <td
+                            className={`py-3 px-4 font-semibold whitespace-nowrap ${
                               balanced
-                                ? 'bg-emerald-50 text-emerald-700'
+                                ? 'text-emerald-600'
                                 : piutang < 0
-                                  ? 'bg-red-50 text-red-700'
-                                  : 'bg-amber-50 text-amber-700'
+                                  ? 'text-red-600'
+                                  : 'text-amber-600'
                             }`}
                           >
-                            ● {balanced ? 'Balance' : piutang < 0 ? 'Perlu Reimburse' : 'Belum Balance'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => openLpjModal(item)}
-                            className="px-3 py-1.5 bg-[#1E52A8] hover:bg-[#174188] text-white rounded-md text-[11px] font-semibold transition-colors"
-                          >
-                            Update LPJ
-                          </button>
+                            {piutang < 0
+                              ? `Reimburse ${formatRupiah(Math.abs(piutang))}`
+                              : formatRupiah(piutang)}
+                          </td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                balanced
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : piutang < 0
+                                    ? 'bg-red-50 text-red-700'
+                                    : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              ● {balanced ? 'Balance' : piutang < 0 ? 'Perlu Reimburse' : 'Belum Balance'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => openLpjModal(item)}
+                              className="px-3 py-1.5 bg-[#1E52A8] hover:bg-[#174188] text-white rounded-md text-[11px] font-semibold transition-colors"
+                            >
+                              Update LPJ
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filteredBalanceDisbursements.length === 0 && (
+                      <tr>
+                        <td colSpan={8} className="py-8 text-center text-gray-400">
+                          {disbursements.length === 0
+                            ? 'Belum ada data penyaluran.'
+                            : 'Tidak ada penyaluran yang cocok dengan pencarian / filter.'}
                         </td>
                       </tr>
-                    );
-                  })}
-                  {disbursements.length === 0 && (
-                    <tr>
-                      <td colSpan={8} className="py-8 text-center text-gray-400">
-                        Belum ada data penyaluran.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

@@ -23,6 +23,7 @@ export interface CreateCampaignInput extends Omit<Campaign, 'campaign_id'> {
 
 export interface CreateDisbursementInput extends Omit<Disbursement, 'disbursement_id' | 'status'> {
   thumbnailFile?: File;
+  beritaAcaraPdfFile?: File;
 }
 
 export interface CreateGalleryInput extends Omit<GalleryEvidence, 'evidence_id'> {
@@ -133,6 +134,41 @@ async function uploadToStorage(bucket: string, folder: string, file: File): Prom
   return data.publicUrl;
 }
 
+async function uploadBeritaAcaraPdfToDrive(
+  file: File,
+  meta: { noBeritaAcara?: string; title?: string }
+): Promise<string> {
+  const supabase = createClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    throw new Error('Sesi admin tidak ditemukan. Silakan login ulang sebelum mengunggah PDF.');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file);
+  if (meta.noBeritaAcara) formData.append('noBeritaAcara', meta.noBeritaAcara);
+  if (meta.title) formData.append('title', meta.title);
+
+  const response = await fetch('/api/upload-berita-acara', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: formData,
+  });
+
+  const result = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+  if (!response.ok || !result.url) {
+    throw new Error(
+      result.error || 'Gagal mengunggah PDF Berita Acara ke Google Drive akun sigapzis.'
+    );
+  }
+  return result.url;
+}
+
 export function AdminDataProvider({ children }: { children: ReactNode }) {
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -159,7 +195,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         supabase
           .from('penyaluran')
           .select(
-            'id, slug, program_id, kampanye_id, lokasi_id, judul, deskripsi, catatan, no_berita_acara, nominal, sumber_dompet, dana_dilaporkan, jumlah_penerima, satuan_penerima, jenis_bantuan, foto_url, tanggal_salur, status, terbit_pada, program(nama, pilar_id, pilar(nama)), lokasi(provinsi, kota_kabupaten, kecamatan, desa, lat, lng), rincian_penyaluran(id, uraian, nominal, urutan, rincian_rekening_penerima(no_rekening, atas_nama))'
+            'id, slug, program_id, kampanye_id, lokasi_id, judul, deskripsi, catatan, no_berita_acara, berita_acara_pdf_url, nominal, sumber_dompet, dana_dilaporkan, jumlah_penerima, satuan_penerima, jenis_bantuan, foto_url, tanggal_salur, status, terbit_pada, program(nama, pilar_id, pilar(nama)), lokasi(provinsi, kota_kabupaten, kecamatan, desa, lat, lng), rincian_penyaluran(id, uraian, nominal, urutan, rincian_rekening_penerima(no_rekening, atas_nama))'
           )
           .order('tanggal_salur', { ascending: false }),
         supabase
@@ -254,6 +290,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
               location_name: lokJoin?.kota_kabupaten || '-',
               title: row.judul,
               no_berita_acara: row.no_berita_acara || undefined,
+              berita_acara_pdf_url: row.berita_acara_pdf_url || undefined,
               assistance_type: Array.isArray(row.jenis_bantuan) ? row.jenis_bantuan.join(', ') : '',
               description: row.deskripsi || undefined,
               notes: row.catatan || undefined,
@@ -428,6 +465,17 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     } = await supabase.auth.getUser();
     if (!user) throw new Error('Sesi admin tidak ditemukan.');
 
+    const title = newDisb.title?.trim() || `${newDisb.program_name} - ${newDisb.location_name}`;
+
+    // Unggah PDF Berita Acara ke Google Drive akun sigapzis terlebih dahulu sebelum insert DB
+    let beritaAcaraPdfUrl = newDisb.berita_acara_pdf_url;
+    if (newDisb.beritaAcaraPdfFile) {
+      beritaAcaraPdfUrl = await uploadBeritaAcaraPdfToDrive(newDisb.beritaAcaraPdfFile, {
+        noBeritaAcara: newDisb.no_berita_acara,
+        title,
+      });
+    }
+
     const { data: lokasiRow, error: lokasiError } = await supabase
       .from('lokasi')
       .insert({
@@ -454,7 +502,6 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     const todayKey = new Date().toISOString().slice(0, 10);
     const isScheduled = newDisb.disbursed_at > todayKey;
     const dbStatus = isScheduled ? 'terjadwal' : 'terbit';
-    const title = newDisb.title?.trim() || `${newDisb.program_name} - ${newDisb.location_name}`;
 
     const { data: insertedPenyaluran, error } = await supabase
       .from('penyaluran')
@@ -467,6 +514,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         deskripsi: newDisb.description || null,
         catatan: newDisb.notes || null,
         no_berita_acara: newDisb.no_berita_acara?.trim() || null,
+        berita_acara_pdf_url: beritaAcaraPdfUrl || null,
         nominal: newDisb.amount,
         sumber_dompet: newDisb.source_wallet || 'reguler',
         dana_dilaporkan: newDisb.reported_amount ?? 0,

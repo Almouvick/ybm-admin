@@ -25,6 +25,8 @@ export default function PenyaluranPage() {
     const matchPil = filterPillar === 'Semua' || d.pillar_name === filterPillar;
     const matchLoc = filterLocation === 'Semua' || d.location_name === filterLocation;
     const matchSearch =
+      (d.title || '').toLowerCase().includes(searchQuery) ||
+      (d.no_berita_acara || '').toLowerCase().includes(searchQuery) ||
       d.program_name.toLowerCase().includes(searchQuery) ||
       d.location_name.toLowerCase().includes(searchQuery) ||
       d.assistance_type.toLowerCase().includes(searchQuery);
@@ -194,15 +196,27 @@ export default function PenyaluranPage() {
                         {item.no_berita_acara}
                       </div>
                     )}
-                    {item.items && item.items.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setDetailDisbursement(item)}
-                        className="mt-1 inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#1E52A8] hover:underline"
-                      >
-                        📋 {item.items.length} Rincian Item
-                      </button>
-                    )}
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {item.items && item.items.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setDetailDisbursement(item)}
+                          className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#1E52A8] hover:underline"
+                        >
+                          📋 {item.items.length} Rincian Item
+                        </button>
+                      )}
+                      {item.berita_acara_pdf_url && (
+                        <a
+                          href={item.berita_acara_pdf_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 hover:underline"
+                        >
+                          📄 Berita Acara PDF ↗
+                        </a>
+                      )}
+                    </div>
                   </td>
                   <td className="py-3.5 px-4 text-gray-600">{item.pillar_name}</td>
                   <td className="py-3.5 px-4 text-gray-600">{item.assistance_type}</td>
@@ -318,6 +332,18 @@ export default function PenyaluranPage() {
                     {detailDisbursement.disbursed_at}
                   </span>
                 </div>
+                {detailDisbursement.berita_acara_pdf_url && (
+                  <div className="sm:col-span-2 pt-1">
+                    <a
+                      href={detailDisbursement.berita_acara_pdf_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:underline"
+                    >
+                      📄 Buka PDF Berita Acara (Google Drive) ↗
+                    </a>
+                  </div>
+                )}
               </div>
 
               <div className="overflow-x-auto rounded-lg border border-gray-200">

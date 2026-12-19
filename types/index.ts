@@ -70,6 +70,7 @@ export interface Disbursement {
   location_name: string;
   title?: string;
   no_berita_acara?: string;
+  berita_acara_pdf_url?: string;
   assistance_type: string;
   description?: string;
   notes?: string;

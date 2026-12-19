@@ -34,6 +34,53 @@ html:not(.dark) form textarea:focus {
   box-shadow: 0 0 0 2px rgba(30, 82, 168, 0.2);
 }
 
+/* Light mode: perjelas & tebalkan garis pembatas seluruh tabel */
+html:not(.dark) table {
+  border-collapse: collapse;
+  border: 1.5px solid #9ca3af;
+}
+
+html:not(.dark) table th,
+html:not(.dark) table td {
+  border: 1px solid #cbd5e1;
+}
+
+html:not(.dark) table thead tr,
+html:not(.dark) table thead th {
+  border-bottom: 2px solid #9ca3af;
+}
+
+html:not(.dark) table tbody tr {
+  border-bottom: 1.5px solid #cbd5e1;
+}
+
+/* Light mode: gelapkan teks abu-abu agar lebih tajam & mudah dibaca */
+html:not(.dark) .text-gray-400 {
+  color: #4b5563 !important;
+}
+
+html:not(.dark) .text-gray-500 {
+  color: #374151 !important;
+}
+
+html:not(.dark) .text-gray-600 {
+  color: #1f2937 !important;
+}
+
+html:not(.dark) .text-gray-700 {
+  color: #111827 !important;
+}
+
+html:not(.dark) .fill-gray-400,
+html:not(.dark) .fill-gray-500 {
+  fill: #374151 !important;
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #4b5563;
+}
+
 /* =========================================================
    Dark Mode Theme (YBM SIGAP ZIS Admin)
    ========================================================= */
@@ -113,11 +160,28 @@ html.dark .border-red-200 {
 }
 
 html.dark .divide-gray-100 > *,
-html.dark .divide-y > *,
-html.dark table tr,
+html.dark .divide-y > * {
+  border-color: #334155 !important;
+}
+
+/* Dark mode: garis pembatas tabel jelas & rapi */
+html.dark table {
+  border-collapse: collapse;
+  border: 1.5px solid #475569 !important;
+}
+
 html.dark table th,
 html.dark table td {
-  border-color: #1e293b !important;
+  border: 1px solid #334155 !important;
+}
+
+html.dark table thead tr,
+html.dark table thead th {
+  border-bottom: 2px solid #475569 !important;
+}
+
+html.dark table tbody tr {
+  border-bottom: 1.5px solid #334155 !important;
 }
 
 /* Typography */

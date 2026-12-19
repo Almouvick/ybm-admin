@@ -40,6 +40,7 @@ export default function TambahPenyaluranPage() {
   const router = useRouter();
   const { programs, campaigns, addDisbursement } = useAdminData();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   const [programId, setProgramId] = useState('');
   const [campaignId, setCampaignId] = useState('');
@@ -48,6 +49,8 @@ export default function TambahPenyaluranPage() {
   const [sameTitleAsProgram, setSameTitleAsProgram] = useState(true);
   const [title, setTitle] = useState('');
   const [noBeritaAcara, setNoBeritaAcara] = useState('');
+  const [beritaAcaraPdfFile, setBeritaAcaraPdfFile] = useState<File | undefined>(undefined);
+  const [pdfError, setPdfError] = useState('');
   const [assistanceType, setAssistanceType] = useState('');
   const [amount, setAmount] = useState('');
   const [itemRows, setItemRows] = useState<
@@ -117,6 +120,8 @@ export default function TambahPenyaluranPage() {
     setSameTitleAsProgram(true);
     setTitle('');
     setNoBeritaAcara('');
+    setBeritaAcaraPdfFile(undefined);
+    setPdfError('');
     setAssistanceType('');
     setAmount('');
     setItemRows([]);
@@ -135,6 +140,35 @@ export default function TambahPenyaluranPage() {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+    if (pdfInputRef.current) {
+      pdfInputRef.current.value = '';
+    }
+  };
+
+  const handleBeritaAcaraPdfChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    setPdfError('');
+    if (!file) {
+      setBeritaAcaraPdfFile(undefined);
+      return;
+    }
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setPdfError('Format file Berita Acara harus PDF (.pdf).');
+      setBeritaAcaraPdfFile(undefined);
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      setPdfError('Ukuran file PDF Berita Acara maksimal 4 MB.');
+      setBeritaAcaraPdfFile(undefined);
+      event.target.value = '';
+      return;
+    }
+
+    setBeritaAcaraPdfFile(file);
   };
 
   const handleDateChange = (value: string) => {
@@ -233,6 +267,7 @@ export default function TambahPenyaluranPage() {
         latitude,
         longitude,
         thumbnailFile,
+        beritaAcaraPdfFile,
       });
       resetForm();
       router.push('/admin/penyaluran');
@@ -370,6 +405,46 @@ export default function TambahPenyaluranPage() {
                 placeholder="Contoh: BDG/01/01/0039/III/26"
                 className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
               />
+            </div>
+            <div>
+              <label
+                htmlFor="berita-acara-pdf"
+                className="block text-xs font-medium text-gray-700 mb-1"
+              >
+                Upload PDF Berita Acara{' '}
+                <span className="text-gray-400 font-normal">(opsional, maks 4 MB)</span>
+              </label>
+              <input
+                ref={pdfInputRef}
+                id="berita-acara-pdf"
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={handleBeritaAcaraPdfChange}
+                className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-emerald-700"
+              />
+              <p className="mt-1 text-[11px] text-gray-500">
+                File PDF akan otomatis tersimpan di Google Drive akun <strong>sigapzis</strong>.
+              </p>
+              {pdfError && <p className="mt-1 text-xs text-red-600">{pdfError}</p>}
+              {beritaAcaraPdfFile && (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-800">
+                  <span className="truncate">
+                    📄 <strong>{beritaAcaraPdfFile.name}</strong> (
+                    {(beritaAcaraPdfFile.size / 1024).toFixed(0)} KB)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBeritaAcaraPdfFile(undefined);
+                      setPdfError('');
+                      if (pdfInputRef.current) pdfInputRef.current.value = '';
+                    }}
+                    className="shrink-0 font-semibold text-red-600 hover:underline"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Jenis Bantuan *</label>
