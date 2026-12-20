@@ -8,11 +8,24 @@ import { useAdminData } from '@/context/AdminDataContext';
 import DeleteModal from '@/components/delete-modal';
 import type { Campaign } from '@/types';
 
+function getTodayWibDateKey() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 export default function CampaignPage() {
   const { campaigns, updateCampaignStatus, deleteCampaign, globalSearch } = useAdminData();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editingCampaignId, setEditingCampaignId] = useState<string | null>(null);
   const [editingStatus, setEditingStatus] = useState<Campaign['status']>('Aktif');
+
+  const todayWib = getTodayWibDateKey();
+  const editingCampaign = campaigns.find((c) => c.campaign_id === editingCampaignId) || null;
+  const isEditingExpired = Boolean(editingCampaign?.end_at && editingCampaign.end_at < todayWib);
 
   const filtered = campaigns.filter((c) =>
     c.title.toLowerCase().includes(globalSearch.toLowerCase())
@@ -167,13 +180,22 @@ export default function CampaignPage() {
             </label>
             <select
               id="campaign-status"
-              value={editingStatus}
+              value={isEditingExpired ? 'Selesai' : editingStatus}
+              disabled={isEditingExpired}
               onChange={(event) => setEditingStatus(event.target.value as Campaign['status'])}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs text-black"
+              className={`w-full rounded-lg border border-gray-300 px-3.5 py-2 text-xs text-black ${
+                isEditingExpired ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'
+              }`}
             >
               <option value="Aktif">Aktif</option>
               <option value="Selesai">Selesai</option>
             </select>
+            {isEditingExpired && (
+              <p className="mt-2 text-[11px] text-amber-700">
+                Tanggal berakhir campaign ini ({editingCampaign?.end_at}) sudah terlewati, sehingga
+                status otomatis dikunci ke <strong>Selesai</strong>.
+              </p>
+            )}
             <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"

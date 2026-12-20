@@ -18,6 +18,15 @@ function parseRupiahDigits(value: string) {
   return digits ? Number(digits) : 0;
 }
 
+function getTodayWibDateKey() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 export default function TambahCampaignPage() {
   const router = useRouter();
   const { programs, addCampaign } = useAdminData();
@@ -34,6 +43,15 @@ export default function TambahCampaignPage() {
   const [imageError, setImageError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isEndDatePast = Boolean(endAt && endAt < getTodayWibDateKey());
+
+  const handleEndDateChange = (value: string) => {
+    setEndAt(value);
+    if (value && value < getTodayWibDateKey()) {
+      setStatus('Selesai');
+    }
+  };
 
   const handleThumbnailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -199,18 +217,26 @@ export default function TambahCampaignPage() {
               type="date"
               required
               value={endAt}
-              onChange={(e) => setEndAt(e.target.value)}
+              onChange={(e) => handleEndDateChange(e.target.value)}
               className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black"
             />
+            {isEndDatePast && (
+              <p className="mt-1 text-[11px] text-amber-700">
+                Tanggal berakhir sudah terlewati — status otomatis diset menjadi Selesai.
+              </p>
+            )}
           </div>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
           <select
-            value={status}
+            value={isEndDatePast ? 'Selesai' : status}
+            disabled={isEndDatePast}
             onChange={(e) => setStatus(e.target.value as 'Aktif' | 'Selesai')}
-            className="w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black bg-white"
+            className={`w-full px-3.5 py-2 border border-gray-400 rounded-lg text-xs text-black ${
+              isEndDatePast ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'
+            }`}
           >
             <option value="Aktif">Aktif</option>
             <option value="Selesai">Selesai</option>

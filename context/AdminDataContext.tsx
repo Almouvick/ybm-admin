@@ -103,8 +103,17 @@ function mapProgramStatusToDb(status: Program['status']): string {
   return 'aktif';
 }
 
-function mapCampaignStatusFromDb(status: string): Campaign['status'] {
-  return status === 'selesai' || status === 'batal' ? 'Selesai' : 'Aktif';
+function isCampaignExpiredByTimestamp(selesaiPada?: string | null): boolean {
+  if (!selesaiPada) return false;
+  const endTime = new Date(selesaiPada).getTime();
+  if (Number.isNaN(endTime)) return false;
+  return endTime < Date.now();
+}
+
+function mapCampaignStatusFromDb(status: string, selesaiPada?: string | null): Campaign['status'] {
+  if (status === 'selesai' || status === 'batal') return 'Selesai';
+  if (isCampaignExpiredByTimestamp(selesaiPada)) return 'Selesai';
+  return 'Aktif';
 }
 
 function mapCampaignStatusToDb(status: Campaign['status']): string {
@@ -247,6 +256,17 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       }
 
       if (kampanyeRes.data) {
+        const expiredActiveIds = kampanyeRes.data
+          .filter((row) => row.status === 'aktif' && isCampaignExpiredByTimestamp(row.selesai_pada))
+          .map((row) => row.id);
+
+        if (expiredActiveIds.length > 0) {
+          void supabase
+            .from('kampanye')
+            .update({ status: 'selesai' })
+            .in('id', expiredActiveIds);
+        }
+
         setCampaigns(
           kampanyeRes.data.map((row) => ({
             campaign_id: row.id,
@@ -259,7 +279,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
             thumbnail_url: row.foto_url || undefined,
             start_at: toIsoDateOnly(row.mulai_pada),
             end_at: toIsoDateOnly(row.selesai_pada),
-            status: mapCampaignStatusFromDb(row.status),
+            status: mapCampaignStatusFromDb(row.status, row.selesai_pada),
           }))
         );
       }
@@ -423,6 +443,12 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       fotoUrl = await uploadToStorage('campaign-media', 'campaigns', newCamp.thumbnailFile);
     }
 
+    const startIso = new Date(`${newCamp.start_at}T00:00:00+07:00`).toISOString();
+    const endIso = new Date(`${newCamp.end_at}T23:59:59+07:00`).toISOString();
+    const resolvedStatus: Campaign['status'] = isCampaignExpiredByTimestamp(endIso)
+      ? 'Selesai'
+      : newCamp.status;
+
     const { error } = await supabase.from('kampanye').insert({
       program_id: newCamp.program_id || null,
       slug: newCamp.slug || slugify(newCamp.title),
@@ -431,9 +457,9 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
       urgensi: newCamp.urgency || 'mendesak',
       foto_url: fotoUrl || null,
       target_dana: newCamp.target_amount && newCamp.target_amount > 0 ? newCamp.target_amount : 10000000,
-      mulai_pada: new Date(`${newCamp.start_at}T00:00:00Z`).toISOString(),
-      selesai_pada: new Date(`${newCamp.end_at}T23:59:59Z`).toISOString(),
-      status: mapCampaignStatusToDb(newCamp.status),
+      mulai_pada: startIso,
+      selesai_pada: endIso,
+      status: mapCampaignStatusToDb(resolvedStatus),
       dibuat_oleh: user.id,
     });
 
