@@ -117,12 +117,12 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         }`}
       >
         {/* Bagian Logo */}
-        <div className="px-6 py-6 flex items-center justify-between gap-3">
+        <div className="px-6 py-4 flex items-center justify-between gap-3">
           <Image
             src="/ybm-logo-bw.png"
             alt="Logo YBM BRILiaN"
-            width={140}
-            height={45}
+            width={132}
+            height={42}
             className="object-contain brightness-0 invert"
           />
           <button
@@ -138,12 +138,12 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         </div>
 
         {/* Label Menu */}
-        <div className="px-6 pb-2 text-[11px] font-semibold tracking-wider text-blue-200 uppercase">
+        <div className="px-6 pb-1.5 text-[11px] font-semibold tracking-wider text-blue-200 uppercase">
           Menu Utama
         </div>
 
         {/* Daftar Navigasi */}
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto no-scrollbar">
           {menuItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
@@ -151,7 +151,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 key={item.name}
                 href={item.href}
                 onClick={onClose}
-                className={`flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-[#153B7A] text-white shadow-xs'
                     : 'text-blue-100 hover:bg-[#194691] hover:text-white'
@@ -171,7 +171,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium text-blue-100 hover:bg-[#194691] hover:text-white transition-colors"
+            className="flex items-center justify-between px-4 py-2.5 rounded-lg text-sm font-medium text-blue-100 hover:bg-[#194691] hover:text-white transition-colors"
           >
             <div className="flex items-center gap-3">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -184,7 +184,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         </nav>
 
         {/* Tombol Keluar (Menuju Halaman Login) */}
-        <div className="p-4 border-t border-blue-800/50 space-y-2.5">
+        <div className="p-3 border-t border-blue-800/50 space-y-2">
           <Link
             href="/auth/login"
             onClick={() => {
