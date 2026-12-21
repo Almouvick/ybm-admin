@@ -4,7 +4,21 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAdminData } from '@/context/AdminDataContext';
+import { getActiveAdminProfile, type AdminProfile } from '@/lib/admin-auth';
 import type { PillarName } from '@/types';
+
+function formatRoleLabel(role: AdminProfile['peran']): string {
+  switch (role) {
+    case 'super_admin':
+      return 'Super Admin';
+    case 'keuangan':
+      return 'Keuangan';
+    case 'petugas_lapangan':
+      return 'Petugas Lapangan';
+    case 'auditor':
+      return 'Auditor';
+  }
+}
 
 function getWibGreeting(): string {
   const hourStr = new Intl.DateTimeFormat('en-US', {
@@ -93,12 +107,23 @@ export default function DashboardPage() {
   const [startMonth, setStartMonth] = useState(0);
   const [endMonth, setEndMonth] = useState(11);
   const [greeting, setGreeting] = useState('Selamat datang');
+  const [adminProfile, setAdminProfile] = useState<AdminProfile | null>(null);
 
   useEffect(() => {
     const updateGreeting = () => setGreeting(getWibGreeting());
     updateGreeting();
     const timer = setInterval(updateGreeting, 60_000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getActiveAdminProfile().then((profile) => {
+      if (active) setAdminProfile(profile);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const datedDisbursements = disbursements.filter((item) => item.status === 'Tersalur').flatMap((item) => {
@@ -239,7 +264,12 @@ export default function DashboardPage() {
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#1E52A8]">
             Ringkasan
           </span>
-          <h1 className="text-2xl font-bold text-gray-900 mt-0.5">{greeting}, Admin</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mt-0.5">
+            {greeting},{' '}
+            {adminProfile
+              ? `${adminProfile.nama_lengkap} (${formatRoleLabel(adminProfile.peran)})`
+              : 'Admin'}
+          </h1>
           <p className="text-xs text-gray-500 mt-0.5">
             Berikut laporan aktivitas penyaluran dana YBM BRILiaN Regional Office Bandung.
           </p>
