@@ -1,7 +1,7 @@
 // app/admin/penyaluran/page.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAdminData } from '@/context/AdminDataContext';
@@ -9,9 +9,24 @@ import DeleteModal from '@/components/delete-modal';
 import type { Disbursement } from '@/types';
 
 export default function PenyaluranPage() {
-  const { disbursements, programs, deleteDisbursement, globalSearch, setGlobalSearch } = useAdminData();
+  const {
+    disbursements,
+    programs,
+    updateDisbursementThumbnail,
+    deleteDisbursement,
+    globalSearch,
+    setGlobalSearch,
+  } = useAdminData();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [detailDisbursement, setDetailDisbursement] = useState<Disbursement | null>(null);
+
+  // Modal Edit Foto
+  const [editingPhotoDisb, setEditingPhotoDisb] = useState<Disbursement | null>(null);
+  const [newPhotoFile, setNewPhotoFile] = useState<File | undefined>(undefined);
+  const [newPhotoPreview, setNewPhotoPreview] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [isSavingPhoto, setIsSavingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const [filterProgram, setFilterProgram] = useState('Semua');
   const [filterPillar, setFilterPillar] = useState('Semua');
@@ -43,6 +58,74 @@ export default function PenyaluranPage() {
     if (deleteId) {
       deleteDisbursement(deleteId);
       setDeleteId(null);
+    }
+  };
+
+  const openEditPhotoModal = (item: Disbursement) => {
+    setEditingPhotoDisb(item);
+    setNewPhotoFile(undefined);
+    setNewPhotoPreview('');
+    setPhotoError('');
+    if (photoInputRef.current) photoInputRef.current.value = '';
+  };
+
+  const closeEditPhotoModal = () => {
+    if (isSavingPhoto) return;
+    setEditingPhotoDisb(null);
+    setNewPhotoFile(undefined);
+    setNewPhotoPreview('');
+    setPhotoError('');
+  };
+
+  const handlePhotoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    setPhotoError('');
+    if (!file) {
+      setNewPhotoFile(undefined);
+      setNewPhotoPreview('');
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Pilih file gambar yang valid (JPG, PNG, atau WebP).');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > 2_000_000) {
+      setPhotoError('Ukuran gambar maksimal 2 MB.');
+      event.target.value = '';
+      return;
+    }
+
+    setNewPhotoFile(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setNewPhotoPreview(reader.result);
+    };
+    reader.onerror = () => setPhotoError('Gambar gagal dibaca. Coba pilih file lain.');
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveNewPhoto = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPhotoDisb) return;
+    if (!newPhotoFile) {
+      setPhotoError('Pilih foto baru terlebih dahulu.');
+      return;
+    }
+
+    setIsSavingPhoto(true);
+    setPhotoError('');
+    try {
+      await updateDisbursementThumbnail(editingPhotoDisb.disbursement_id, newPhotoFile);
+      setEditingPhotoDisb(null);
+      setNewPhotoFile(undefined);
+      setNewPhotoPreview('');
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Gagal mengganti foto penyaluran.');
+    } finally {
+      setIsSavingPhoto(false);
     }
   };
 
@@ -176,18 +259,27 @@ export default function PenyaluranPage() {
                 <tr key={item.disbursement_id} className="hover:bg-gray-50">
                   <td className="py-3.5 px-4 text-gray-500">{idx + 1}</td>
                   <td className="py-3.5 px-4">
-                    {item.thumbnail_url ? (
-                      <Image
-                        src={item.thumbnail_url}
-                        alt={`Thumbnail ${item.program_name}`}
-                        width={64}
-                        height={44}
-                        unoptimized
-                        className="h-11 w-16 rounded-md border border-gray-200 object-cover"
-                      />
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )}
+                    <div className="flex flex-col items-center gap-1.5">
+                      {item.thumbnail_url ? (
+                        <Image
+                          src={item.thumbnail_url}
+                          alt={`Thumbnail ${item.program_name}`}
+                          width={64}
+                          height={44}
+                          unoptimized
+                          className="h-11 w-16 rounded-md border border-gray-200 object-cover"
+                        />
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEditPhotoModal(item)}
+                        className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-[#1E52A8] hover:bg-blue-100 whitespace-nowrap transition-colors"
+                      >
+                        ✎ Edit Foto
+                      </button>
+                    </div>
                   </td>
                   <td className="py-3.5 px-4">
                     <div className="font-semibold text-gray-800">{item.title || item.program_name}</div>
@@ -389,6 +481,101 @@ export default function PenyaluranPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {editingPhotoDisb && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white shadow-[0_10px_26px_rgba(0,0,0,0.35)] overflow-hidden my-auto">
+            <div className="bg-[#1E52A8] px-5 py-3.5 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-white">Ganti Foto Penyaluran</h3>
+                <p className="text-[11px] text-blue-100 line-clamp-1">
+                  {editingPhotoDisb.title || editingPhotoDisb.program_name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeEditPhotoModal}
+                disabled={isSavingPhoto}
+                className="text-blue-100 hover:text-white text-sm disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveNewPhoto} className="p-5 space-y-4">
+              {editingPhotoDisb.thumbnail_url && !newPhotoPreview && (
+                <div>
+                  <p className="text-[11px] font-medium text-gray-600 mb-1.5">Foto Saat Ini</p>
+                  <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-gray-300">
+                    <Image
+                      src={editingPhotoDisb.thumbnail_url}
+                      alt="Foto penyaluran saat ini"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="edit-disbursement-photo"
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
+                  Pilih Foto Baru * (JPG/PNG/WebP, maks 2 MB)
+                </label>
+                <input
+                  ref={photoInputRef}
+                  id="edit-disbursement-photo"
+                  type="file"
+                  accept="image/*"
+                  required
+                  onChange={handlePhotoFileChange}
+                  className="w-full rounded-lg border border-gray-400 px-3 py-2 text-xs text-black file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-[#1E52A8]"
+                />
+              </div>
+
+              {newPhotoPreview && (
+                <div>
+                  <p className="text-[11px] font-medium text-emerald-700 mb-1.5">
+                    Pratinjau Foto Baru
+                  </p>
+                  <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-emerald-300">
+                    <Image
+                      src={newPhotoPreview}
+                      alt="Pratinjau foto penyaluran baru"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {photoError && <p className="text-xs text-red-600">{photoError}</p>}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={closeEditPhotoModal}
+                  disabled={isSavingPhoto}
+                  className="px-4 py-2 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 rounded-lg text-xs font-medium disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingPhoto || !newPhotoFile}
+                  className="px-4 py-2 bg-[#1E52A8] hover:bg-[#174188] text-white rounded-lg text-xs font-semibold disabled:opacity-60"
+                >
+                  {isSavingPhoto ? 'Menyimpan...' : 'Simpan Foto'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

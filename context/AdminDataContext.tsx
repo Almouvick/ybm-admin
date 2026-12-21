@@ -51,6 +51,7 @@ interface AdminDataContextType {
     reportedAmount: number,
     options?: { returnRemainder?: boolean; note?: string }
   ) => Promise<void>;
+  updateDisbursementThumbnail: (id: string, file: File) => Promise<void>;
   deleteDisbursement: (id: string) => Promise<void>;
   addGallery: (gallery: CreateGalleryInput) => Promise<void>;
   deleteGallery: (id: string) => Promise<void>;
@@ -640,6 +641,17 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
     await refreshData();
   };
 
+  const updateDisbursementThumbnail = async (id: string, file: File) => {
+    const supabase = createClient();
+    const fotoUrl = await uploadToStorage('disbursement-public', 'penyaluran', file);
+    const { error } = await supabase
+      .from('penyaluran')
+      .update({ foto_url: fotoUrl })
+      .eq('id', id);
+    if (error) throw new Error(error.message);
+    await refreshData();
+  };
+
   const deleteDisbursement = async (id: string) => {
     const supabase = createClient();
     const { error } = await supabase.from('penyaluran').delete().eq('id', id);
@@ -701,6 +713,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
         deleteCampaign,
         addDisbursement,
         updateDisbursementReportedAmount,
+        updateDisbursementThumbnail,
         deleteDisbursement,
         addGallery,
         deleteGallery,
